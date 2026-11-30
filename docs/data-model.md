@@ -34,6 +34,7 @@ A few things that are not drawn as ovals:
 - `ownerId` on a trip is the foreign key behind the **owns** relationship, and `cityId` on a trip day is the foreign key behind **hosts**.
 - A trip's cities, days, budget and city plan are drawn as relationships, not as attributes.
 - `dayCount` on a trip and on a city can be worked out from the dates. We store it anyway because the roadmap and the budget use it all the time.
+- A Hotel's `rateBasis` is not drawn. It is explained under the optional attributes in [section 5](#5-composite-and-multivalued-attributes).
 
 ## 3. Entities
 
@@ -42,7 +43,7 @@ File paths in the last column are under `code/src/`.
 | Entity | What it is | Key | Defined in |
 |---|---|---|---|
 | User | A traveller's account. Kept by Firebase Authentication, not in Firestore. | `uid` | `lib/services/auth.ts` |
-| Trip | One planned trip: destination, dates, currency, who is travelling and their travel styles. | `id` | `types/trip.ts` |
+| Trip | One planned trip: destination (and, if the traveller gave one, a place inside it), dates, currency, who is travelling and their travel styles. It also holds the flight quote and the budget note when it has them. | `id` | `types/trip.ts` |
 | City | One city in a trip, with its dates, its position in the route and a search phrase for its photo. | `id` | `types/itinerary.ts` |
 | Hotel | The hotel chosen for a city. Weak, because a hotel only exists as part of a city. | none (identified by its city) | `types/itinerary.ts` |
 | Trip Day | One day of the trip. Points at the city where the day is spent. | `id` | `types/itinerary.ts` |
@@ -70,11 +71,13 @@ The **has** relationship is partly redundant. A day already points to its city, 
 | Entity | Attribute | Kind | Parts |
 |---|---|---|---|
 | Trip | `preferences` | Multivalued | Zero to eight travel styles (optional): beaches, food, culture, adventure, nightlife, shopping, nature, relaxation |
+| Trip | `flights` | Composite | The estimated flight fare, saved with the trip: `origin`, `arrival`, `originAssumed`, `perTravelerInr` (`low`, `typical`, `high`), `travelers`, `totalInr`, `quotedOn`, `daysAhead`, `confidence` and `basis`. Optional |
+| Trip | `budgetNote` | Composite | A short note, written by the AI, on why a budget is too low for the trip: `text`, `minimumBudget`, `budget`, `currency`. Optional |
 | Budget | `categories` | Composite | Eight amounts: flights, hotels, food, activities, transport, shopping, misc, buffer |
 | City Plan | `allocations` | Composite and multivalued | A list with one entry per city, each with a city name, a number of days and a short reason |
 | Hotel, Activity | `location` | Composite | `lat`, `lng` |
 | Hotel, Activity | `rating` | Composite | `value`, `count` |
-| Hotel, Activity | `source` | Composite | `provider` (mock or google), `providerPlaceId`, `sourceUrl`, `sourceName` |
+| Hotel, Activity | `source` | Composite | `provider` (`google`; `mock` appears only in trips saved by an earlier version that had built-in sample places), `providerPlaceId`, `sourceUrl`, `sourceName` |
 
 Values that are limited to a fixed set:
 
@@ -82,12 +85,13 @@ Values that are limited to a fixed set:
 - Trip `travelerType` is `solo`, `couple`, `family`, `friends` or `custom`.
 - Activity `category` is one of `sightseeing`, `food`, `adventure`, `beach`, `culture`, `relaxation`, `shopping`, `nightlife` or `transport`.
 - City Plan `source` is `ai` or `fallback`.
+- A flight quote's `confidence` is `route` or `modelled`.
 
-Optional attributes: on Hotel and Activity, `location`, `address`, `rating`, `imageUrl`, `source` and `priceIsEstimate` can be missing. A Hotel's `rateBasis` (the class its price is for, whether the figure is the city's own, modelled from its country's main city, or borrowed from its country, region or everywhere, for a modelled figure the kind of place it was scaled for, and `derived` when the class's price was worked out from the city's 4-star price rather than read from a source) is missing on hotels saved before it existed. Older trips do not have them, and neither do activities the user adds by hand. `referenceUrl` can be empty, and `fallbackReason` on a city plan is only filled when the AI plan was not used. A place with no real source is shown as "Demo data" (FR-12).
+Optional attributes: on a Trip, `focus` (the place inside the country that the trip is about), `planning`, `flights` and `budgetNote` can be missing. Trips saved before they existed do not have them, and `flights` is null when the traveller left flights out. On Hotel and Activity, `location`, `address`, `rating`, `imageUrl`, `source` and `priceIsEstimate` can be missing. A Hotel's `rateBasis` (the class its price is for, whether the figure is the city's own, modelled from its country's main city, or borrowed from its country, region or everywhere, for a modelled figure the kind of place it was scaled for, and `derived` when the class's price was worked out from the city's 4-star price rather than read from a source) is missing on hotels saved before it existed. Older trips do not have them, and neither do activities the user adds by hand. `referenceUrl` can be empty, and `fallbackReason` on a city plan is only filled when the AI plan was not used. The stored flag `isDemoData` is true for a place without a real source (one typed in by the user, or in a trip saved by an older version), and such a place is shown as "Not verified" (FR-12).
 
 ## 6. How it is stored
 
-The model above is the logical view. In Firestore a whole trip is **one document**, `trips/{tripId}`, and everything that belongs to it sits inside that document: the cities (each with its hotel), the days (each with its activities), the budget and the city plan. We did it this way because a trip is small, with a handful of cities and a couple of dozen activities, so it stays well below Firestore's 1 MiB document limit, and the page loads and saves in a single read or write. The cost is that when the user edits one activity, the whole `days` list and the budget are written back, not just that activity. That is fine at this size.
+The model above is the logical view. In Firestore a whole trip is **one document**, `trips/{tripId}`, and everything that belongs to it sits inside that document: the cities (each with its hotel), the days (each with its activities), the budget, the city plan, and the flight quote and the budget note when the trip has them. We did it this way because a trip is small, with a handful of cities and a couple of dozen activities, so it stays well below Firestore's 1 MiB document limit, and the page loads and saves in a single read or write. The cost is that when the user edits one activity, the whole `days` list and the budget are written back, not just that activity. That is fine at this size.
 
 The user is not in Firestore at all. The account lives in Firebase Authentication, and a trip refers to it through `ownerId`.
 
