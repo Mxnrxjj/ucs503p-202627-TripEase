@@ -228,7 +228,7 @@ Actors: Traveller, AI provider, places provider
 3. The user sees exactly what would change and confirms it.
 4. The change is saved. The user can undo it.
 
-If the change breaks a rule (FR-9), the card says so and offers no Apply.
+If the trip is changed after the proposal was made, the card says so and offers no Apply.
 
 ## 7. Assumptions and limits of the current build
 
