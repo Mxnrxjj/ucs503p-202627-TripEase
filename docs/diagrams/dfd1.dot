@@ -7,7 +7,7 @@ digraph DFD1 {
   node [shape=box, style="rounded", width=1.4, height=0.6];
   user   [label="Traveller"];
   auth   [label="Firebase\nAuthentication"];
-  ai     [label="Groq AI"];
+  ai     [label="AI Provider\n(Groq or Gemini)"];
   places [label="Google Places"];
   osm    [label="OpenStreetMap\nTile Server"];
 
@@ -22,6 +22,8 @@ digraph DFD1 {
   p4 [label="4.0\nManage\nTrip"];
   p5 [label="5.0\nAnalyse\nFeasibility"];
   p6 [label="6.0\nShow Roadmap,\nMap & Budget"];
+  p7 [label="7.0\nAnswer\nTravis"];
+  p8 [label="8.0\nPropose\nTrip Change"];
 
   user -> p1 [label="credentials"];
   p1 -> auth [label="credentials"];
@@ -33,11 +35,13 @@ digraph DFD1 {
   ai -> p2   [label="suggested day split"];
   p2 -> p3   [label="trip details +\nvalidated city plan"];
 
+  p3 -> ai     [label="budget note request"];
+  ai -> p3     [label="short note"];
   p3 -> places [label="place search"];
   places -> p3 [label="places, coordinates,\nratings"];
   p3 -> p4     [label="itinerary + budget"];
 
-  user -> p4   [label="edits, rename, delete,\nplace search"];
+  user -> p4   [label="edits, rename, delete,\nplace search, apply or undo\na proposed change"];
   p4 -> places [label="place search"];
   places -> p4 [label="matching places"];
   p4 -> p3     [label="edited city list"];
@@ -52,4 +56,17 @@ digraph DFD1 {
   p6 -> osm [label="tile request"];
   osm -> p6 [label="map tiles"];
   p6 -> user [label="roadmap, map, budget,\nsavings tips, warnings"];
+
+  user -> p7 [label="question"];
+  p7 -> ai   [label="question"];
+  ai -> p7   [label="answer"];
+  p7 -> user [label="suggestions"];
+
+  user -> p8   [label="request to change\na trip"];
+  d1 -> p8     [label="trip record"];
+  p8 -> ai     [label="change request"];
+  ai -> p8     [label="proposed change"];
+  p8 -> places [label="place search"];
+  places -> p8 [label="matching places"];
+  p8 -> user   [label="proposal"];
 }

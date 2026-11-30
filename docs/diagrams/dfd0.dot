@@ -8,7 +8,7 @@ digraph DFD0 {
   user   [label="Traveller"];
   auth   [label="Firebase\nAuthentication"];
   places [label="Google Places"];
-  ai     [label="Groq AI"];
+  ai     [label="AI Provider\n(Groq or Gemini)"];
   osm    [label="OpenStreetMap\nTile Server"];
 
   // Process: circle
@@ -20,8 +20,8 @@ digraph DFD0 {
   auth -> sys   [label="ID token"];
   sys  -> places [label="place search,\nphoto request"];
   places -> sys [label="places, coordinates,\nratings, photos"];
-  sys  -> ai    [label="city planning request"];
-  ai   -> sys   [label="suggested day split"];
+  sys  -> ai    [label="city planning, Travis,\ntrip change and\nbudget note requests"];
+  ai   -> sys   [label="suggested day split,\nanswers, proposed\nchanges, note"];
   sys  -> osm   [label="tile request"];
   osm  -> sys   [label="map tiles"];
 }

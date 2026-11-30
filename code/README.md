@@ -647,7 +647,7 @@ There is no demo or synthetic data anywhere in the product. What each part is:
   region's median. Bhutan's per-night visitor fee and other
   per-person tourist taxes are not included. Meal, night-out and activity costs come from Google's coarse price
   level, priced with each country's typical restaurant prices (Numbeo figures, read in November 2026; what
-  residents pay, so tourist areas can cost more), and a flight is one flat estimate per traveller. All are labelled estimates
+  residents pay, so tourist areas can cost more), and a flight is a quote from TripEase's own fare model, not a live fare: a round-trip economy fare from the traveller's airport to the first city, worked from a researched year of fares for the route (or the nearest researched one) and moved for the month of travel, how far ahead it is booked, the day of the week and the number of seats. All are labelled estimates
   (`priceIsEstimate`); they are not data.
 - **Travis** needs a real model. With no AI configured he says he is unavailable
   and points to planning by hand.

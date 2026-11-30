@@ -65,6 +65,12 @@ labelloc=t; fontsize=20; label="TripEase ER Diagram (Chen notation) - with attri
 "Trip" -- "a_Trip_createdAt";
 "a_Trip_updatedAt" [shape=ellipse, label="updatedAt",  fontsize=10, style=filled, fillcolor="#f4f4f5", pos="1242.3,1168.7"];
 "Trip" -- "a_Trip_updatedAt";
+"a_Trip_focus" [shape=ellipse, label="focus", fontsize=10, style=filled, fillcolor="#f4f4f5", pos="1719.5,938.7"];
+"Trip" -- "a_Trip_focus";
+"a_Trip_flights" [shape=ellipse, label="flights", fontsize=10, style=filled, fillcolor="#f4f4f5", pos="1719.5,789.3", fontname="Helvetica-Oblique"];
+"Trip" -- "a_Trip_flights";
+"a_Trip_budgetNote" [shape=ellipse, label="budgetNote", fontsize=10, style=filled, fillcolor="#f4f4f5", pos="1349.7,1168.3", fontname="Helvetica-Oblique"];
+"Trip" -- "a_Trip_budgetNote";
 "a_Budget_currency" [shape=ellipse, label="currency",  fontsize=10, style=filled, fillcolor="#f4f4f5", pos="1344.9,1806.6"];
 "Budget" -- "a_Budget_currency";
 "a_Budget_total" [shape=ellipse, label="total",  fontsize=10, style=filled, fillcolor="#f4f4f5", pos="1454.4,1656.0"];
