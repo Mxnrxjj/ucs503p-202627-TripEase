@@ -1,0 +1,12 @@
+# Findings that have been checked by hand and are not secrets.
+#
+# One fingerprint per line, copied from the gitleaks output (the "Fingerprint:" line).
+# Add a comment above every entry saying what it is and why it is safe, so the
+# next person does not have to rediscover it, and never add an entry for
+# something that has not been looked at.
+
+# Unit test: `new GroqAIProvider("test-key", "llama-3.3-70b-versatile")`.
+# The first argument is the literal placeholder "test-key". What gitleaks matched
+# is the model name in the second argument: its entropy (3.7) is above the
+# generic-api-key threshold and it sits next to the word "key". No credential.
+1e2850f23c2cc2a66191f3f78d25926a8ab41ccf:code/src/lib/services/ai/groq-travis.test.ts:generic-api-key:82
