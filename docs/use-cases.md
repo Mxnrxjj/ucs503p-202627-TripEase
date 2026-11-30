@@ -1,6 +1,6 @@
 # Use Cases
 
-This page has the use case diagram of TripEase and a description of every use case, written with the use case template from the course. UC-1 to UC-7 are the use cases from the [requirements](requirements.md) page. UC-8 to UC-12 are supporting use cases that the main ones include or extend. FR-25 to FR-27 are still planned, so they have no use cases yet.
+This page has the use case diagram of TripEase and a description of every use case, written with the use case template from the course. UC-1 to UC-7 are the use cases from the [requirements](requirements.md) page. UC-8 to UC-12 are supporting use cases that the main ones include or extend. UC-13 and UC-14 are two more main use cases, for Travis and the trip agent. FR-25 to FR-27 are not implemented (future work), so they have no use cases.
 
 ## 1. Actors
 
@@ -9,8 +9,8 @@ This page has the use case diagram of TripEase and a description of every use ca
 | Traveller | Primary actor | Uses the main functions of the system: creates trips, edits them, looks at the map and the budget. |
 | Firebase Authentication | Other system | Signs the traveller up and in, with email and password or with Google. |
 | Cloud Firestore | Other system | Stores the trips. Only the owner of a trip can read or change it. |
-| AI provider (Groq, or a mock for testing) | Other system | Suggests how many days to spend in each city. |
-| Places provider (Google Places, or our demo data) | Other system | Gives us hotels, sights, restaurants and nightlife. |
+| AI provider (Groq or Gemini) | Other system | Suggests how many days to spend in each city, answers Travis, proposes changes to a trip and writes the optional note when a budget is too low. |
+| Places provider (Google Places) | Other system | Gives us hotels, sights, restaurants and nightlife. |
 | OpenStreetMap | Other system | Gives the map tiles. |
 
 We have no secondary actor, because the app has no admin role, and no external hardware.
@@ -35,6 +35,8 @@ The notation is the one from the course slides. A stick figure is an actor and s
 | UC-9 Use fallback planner | extends | UC-8 Plan city split | Only used when the AI is not available or its plan is not accepted. |
 | UC-5 Replace a place | extends | UC-3 Edit the itinerary | Only used when the traveller searches for a real place while editing an activity. |
 | UC-12 Show savings suggestions | extends | UC-6 View map and budget | Only used when the trip is over budget. |
+| UC-14 Change a trip by asking | includes | UC-10 Fetch places | A proposed change that needs a place is checked against real places. |
+| UC-14 Change a trip by asking | includes | UC-11 Work out budget and save trip | A confirmed change gets a new budget and is saved. |
 
 Two more notes on what the diagram leaves out. Every use case except UC-1 needs a signed-in traveller, and we did not draw an include arrow for that, to keep the diagram readable. It is a pre condition in each template below. Signing out (FR-3) is a single action, so it is not drawn as a use case. There is no generalisation, because there is only one kind of human actor.
 
@@ -85,18 +87,18 @@ In the flows, **AA** is an actor action, **SR** is a system response and **SA** 
 | Pre condition | The traveller is signed in. |
 | Post condition | The trip is saved under the traveller's account and its page is open. |
 | Includes | UC-8 Plan city split, UC-10 Fetch places, UC-11 Work out budget and save trip |
-| Requirements | FR-5 to FR-12, FR-23 |
+| Requirements | FR-5 to FR-12, FR-23, FR-28, FR-31 |
 
 **Typical course of events**
 
 1. (AA) The traveller selects "Create new trip" on the dashboard, or arrives from the landing page after signing up.
 2. (SR) The system opens the wizard. If the traveller started a trip on the landing page, destination, dates, budget and currency are already filled in.
-3. (AA) The traveller goes through the steps: destination, dates, budget and currency, travellers, travel style, and a final review.
+3. (AA) The traveller goes through the steps: destination (with an optional place inside the country), dates, budget and currency (with the starting airport and the Include flights switch), travellers, travel style, and a final review.
 4. (SR) The system lets the traveller go to the next step only when the current one is valid.
 5. (AA) The traveller selects "Generate my trip".
 6. (SA) The system decides the cities (UC-8). The loading screen shows the cities it chose.
-7. (SA) The system fetches places for each city (UC-10), arranges them into days and checks the result.
-8. (SA) The system works out the budget and saves the trip (UC-11).
+7. (SA) The system fetches places for each city (UC-10), quotes the flight fare if flights are included, arranges the places into days that fit what the budget leaves for meals and nights out, and checks the result.
+8. (SA) The system works out the budget and saves the trip (UC-11). If the budget is below the cheapest version of the trip, the system records a "too low" notice and may add a short written note from the AI provider.
 9. (SR) The trip page opens with the roadmap, the map and the budget.
 
 **Alternate flow**
@@ -108,6 +110,7 @@ In the flows, **AA** is an actor action, **SR** is a system response and **SA** 
 
 - **Step 4:** No supported country is chosen, a date is missing, the start date is in the past, the end date is before the start date, the trip is longer than 30 days, the budget is below the minimum (5,000 rupees or the equivalent) or above the maximum, or flights are included without a starting city. The "Next" button stays disabled, and for the dates, the budget and the starting city a message under the field says what to fix.
 - **Steps 6 to 8:** A service fails, the session has expired, or the server rejects the details. The wizard shows the error message and goes back to the review step with the answers still filled in.
+- **Step 7:** There is no Google Places key, a place search fails, or a city has no hotel or nothing to see. The system tells the traveller and no trip is built, because TripEase never fills a trip with invented places.
 
 ### UC-3: Edit the itinerary
 
@@ -194,7 +197,7 @@ In the flows, **AA** is an actor action, **SR** is a system response and **SA** 
 
 1. (AA) The traveller types at least 2 characters in "Replace with a real place" and starts the search.
 2. (SA) The system asks the places provider (UC-10) for matching places in the destination of the trip. It looks for restaurants if the activity is a food activity and for attractions otherwise.
-3. (SR) The system lists the matches with name, rating, address, coordinates and estimated price. Demo places are marked "Demo".
+3. (SR) The system lists the matches with name, rating, address, coordinates and estimated price.
 4. (AA) The traveller picks a place.
 5. (SR) The system fills the form with the name, category, description, duration, estimated cost and source link of the place, and keeps its location and source attached.
 6. (AA) The traveller saves the form. The flow continues at step 4 of UC-3.
@@ -206,8 +209,7 @@ In the flows, **AA** is an actor action, **SR** is a system response and **SA** 
 
 **Exceptional flow**
 
-- **Step 2:** The live provider fails. The system shows demo places and a notice that says so.
-- **Step 2:** The search cannot be done at all (for example a network error or an expired session). The form shows a message and the traveller can still type a name.
+- **Step 2:** The search cannot be done (for example there is no Places key, a network error or an expired session). The form shows a message and the traveller can still type a name.
 
 ### UC-6: View map and budget
 
@@ -221,7 +223,7 @@ In the flows, **AA** is an actor action, **SR** is a system response and **SA** 
 | Pre condition | The traveller is signed in and owns the trip. |
 | Post condition | None. This use case only reads the trip. |
 | Extended by | UC-12 Show savings suggestions |
-| Requirements | FR-19 to FR-23 |
+| Requirements | FR-19 to FR-23, FR-31 |
 
 **Typical course of events**
 
@@ -233,7 +235,7 @@ In the flows, **AA** is an actor action, **SR** is a system response and **SA** 
 6. (AA) The traveller opens the Budget tab.
 7. (SR) The system shows the budget, the estimated cost, how much is left or over, and the cost of each category: hotels, flights, food, activities, transport, shopping, miscellaneous and emergency buffer.
 
-If the estimate is above the budget, UC-12 adds its suggestions after step 7.
+If the estimate is above the budget, UC-12 adds its suggestions after step 7. If the budget is below the cheapest version of the trip, the Budget tab also shows a "budget too low" notice with that minimum.
 
 **Alternate flow**
 
@@ -303,7 +305,7 @@ If the estimate is above the budget, UC-12 adds its suggestions after step 7.
 
 **Exceptional flow**
 
-- **Steps 1 to 3:** There is no AI key, the provider fails, it takes longer than 20 seconds, or the second answer is still not valid. The system goes to UC-9.
+- **Steps 1 to 3:** There is no AI key, the provider fails, it takes too long (more than 20 seconds for Groq, 30 for Gemini), or the second answer is still not valid. The system goes to UC-9.
 
 ### UC-9: Use fallback planner
 
@@ -348,7 +350,8 @@ If the estimate is above the budget, UC-12 adds its suggestions after step 7.
 
 **Exceptional flow**
 
-- **Step 2:** There is no Google key, the live search fails or it finds nothing. The system uses demo places instead. They are marked "Demo data".
+- **Step 2:** There is no Google key or the live search fails. The system tells the caller that place search is not available. It does not make up demo places.
+- **Step 2:** The search works but finds nothing. For restaurants and nightlife this is normal and the day is simply lighter. If a city has no hotel or nothing to see, the trip is not built and the traveller is told.
 
 ### UC-11: Work out budget and save trip
 
@@ -381,23 +384,87 @@ If the estimate is above the budget, UC-12 adds its suggestions after step 7.
 | Actors | Traveller (initiates) |
 | Type | Secondary |
 | Purpose | Help the traveller bring an over-budget trip back within budget. |
-| Overview | When the estimate is above the budget, the Budget tab lists up to three ways to save and the traveller can apply one. |
+| Overview | When the estimate is above the budget, the Budget tab lists up to three ways to save. The traveller can ask Travis to work one out. |
 | Pre condition | The Budget tab is open and the estimated total is above the budget. |
-| Post condition | If a suggestion was applied, the trip and its budget are changed and saved. |
+| Post condition | A suggestion never changes the trip by itself. If the traveller asks Travis and confirms the proposed change (UC-14), the trip and its budget are changed and saved. |
 | Extends | UC-6 View map and budget |
 | Requirements | FR-24 |
 
 **Typical course of events**
 
 1. (SR) The system shows a warning with the amount by which the trip is over budget.
-2. (SR) The system lists up to three ways to save, each with the estimated saving: a more modest hotel in the city with the priciest hotel, a shared tour instead of the most expensive non-food activity, and local restaurants instead of hotel dining.
-3. (AA) The traveller selects "Apply" on one of them.
-4. (SA) The system changes the trip. The hotel is replaced by a budget option at 70% of the nightly price and marked as demo data, the activity becomes a shared tour at 40% of its cost, or the food costs go down by 15%. The system then works out the budget again and saves the trip.
-5. (SR) The Budget tab shows the new numbers.
+2. (SR) The system lists up to three ways to save, each with the estimated saving: a more modest hotel in the city with the priciest hotel, a shared tour instead of the most expensive sight or activity (never a meal, a transfer or a night out), and local restaurants instead of hotel dining.
+3. (AA) The traveller selects "Ask Travis" on one of them.
+4. (SA) The system opens Travis on the trip page and sends the request for that suggestion, for example "Find me a cheaper, well-rated hotel in Jaipur". Nothing in the trip changes yet. Travis answers with a proposed change (UC-14).
+5. (SR) If the traveller confirms the change in UC-14, the Budget tab shows the new numbers.
 
 **Alternate flow**
 
 - **Step 3:** The traveller ignores the suggestions and leaves the trip as it is.
+
+### UC-13: Ask Travis where to go
+
+| | |
+|---|---|
+| Use case | UC-13 Ask Travis where to go |
+| Actors | Traveller (initiates), AI provider |
+| Type | Primary |
+| Purpose | Help a traveller who has not decided where to go. |
+| Overview | The traveller describes what they want. Travis suggests up to three places with the best months to go, and the traveller can start a trip from one of them. |
+| Pre condition | The traveller is signed in. |
+| Post condition | None, unless the traveller starts a trip from a suggestion. Then the new-trip wizard opens with the suggestion filled in (UC-2). |
+| Requirements | FR-29 |
+
+**Typical course of events**
+
+1. (AA) The traveller opens the Travis page and writes what they want, for example a beach holiday in summer.
+2. (SA) The system sends the conversation so far to the AI provider. The server stores nothing about the conversation.
+3. (SR) Travis answers in a few sentences and shows up to three suggestions. Each has the best months to go and says whether that time of year usually costs less, the usual amount or more, with the reason. Travis never states a price.
+4. (AA) The traveller selects "Plan this trip" on a suggestion.
+5. (SR) The new-trip wizard opens with that suggestion filled in (UC-2).
+
+**Alternate flow**
+
+- **Step 1:** The traveller asks about a place TripEase does not plan trips to. Travis says so briefly and suggests the closest of the supported countries.
+
+**Exceptional flow**
+
+- **Step 2:** There is no AI key, the provider fails, or the traveller has sent more than 20 messages in 10 minutes. Travis says that he is unavailable or busy and nothing else happens.
+
+### UC-14: Change a trip by asking
+
+| | |
+|---|---|
+| Use case | UC-14 Change a trip by asking |
+| Actors | Traveller (initiates), AI provider. The places provider and Cloud Firestore take part through UC-10 and UC-11. |
+| Type | Primary |
+| Purpose | Let the traveller change a trip by saying what they want. |
+| Overview | The traveller asks for a change in plain words. The system proposes it and shows exactly what would change. Nothing is saved until the traveller confirms, and a confirmed change can be undone. |
+| Pre condition | The traveller is signed in, owns the trip and has the trip page open. |
+| Post condition | If the traveller confirmed, the trip and its budget are changed and saved. Otherwise the trip is unchanged. |
+| Includes | UC-10 Fetch places, UC-11 Work out budget and save trip |
+| Requirements | FR-30 |
+
+**Typical course of events**
+
+1. (AA) The traveller opens Travis on the trip page, from the "Ask Travis" button, from a day, a city or a place, or from a savings suggestion (UC-12), and asks for a change, for example "make it a day longer" or "swap the hotel in Jaipur".
+2. (SA) The system sends the request and the trip as it is now to the AI provider. The server changes nothing and has no database access.
+3. (SA) The AI provider proposes the change. The system finds the real places for it (UC-10) and checks the days and the budget again.
+4. (SR) Travis answers in a sentence, which never contains a price, and shows exactly what would change.
+5. (AA) The traveller selects "Apply".
+6. (SA) The system saves the change with its new budget (UC-11), under the traveller's own permissions.
+7. (SR) The roadmap, the map and the budget show the change, and "Undo" is offered.
+
+**Alternate flow**
+
+- **Step 5:** The traveller ignores the proposal or asks for something else. The old proposal is discarded and nothing changes.
+- **Step 7:** The traveller selects "Undo". The trip goes back to how it was. Undo is offered only while the trip still has the version that the change produced, so it never erases later edits.
+
+**Exceptional flow**
+
+- **Step 2:** There is no AI key, the provider fails, or the traveller has sent more than 30 requests in 10 minutes. Travis says that he is unavailable or busy.
+- **Step 5:** The trip was changed after the proposal was made. The card says so and offers no Apply.
+- **Step 6:** The save fails. The traveller is told and the trip is unchanged.
 
 ## 4. Regenerating the image
 
