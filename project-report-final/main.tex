@@ -1,0 +1,1336 @@
+% Graphviz writes PDF 1.7; allow it for the included figures
+\pdfminorversion=7
+% openany: chapters, the contents and the lists start on the next
+% page instead of the next odd page, so no blank pages are inserted
+\documentclass[openany]{tietreport}
+
+% Import images
+\usepackage{graphicx}
+
+% Added for this report: tables and line breaking in long URLs
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xurl}
+
+% Bibliography configuration
+\usepackage[
+  date=year,
+  style=alphabetic,
+  backend=biber,
+  sorting=nty,
+  maxnames=5,
+  minnames=3,
+  maxalphanames=4,
+  minalphanames=3,
+  backref=true,
+  doi=false,
+  isbn=false,
+  url=true,
+  urldate=long,
+  eprint=false
+]{biblatex}
+\addbibresource{references.bib}
+
+% Coloured links instead of boxes, and no headers on blank pages
+\usepackage{xcolor}
+\definecolor{linkblue}{HTML}{1F4E79}
+\hypersetup{colorlinks=true, linkcolor=linkblue, citecolor=linkblue,
+  urlcolor=linkblue}
+\usepackage{emptypage}
+
+% Ragged-right text in narrow table columns
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% The class sets 12pt text; fancyhdr needs a slightly taller header
+\setlength{\headheight}{15pt}
+
+% Allow larger tables and figures on pages that also have text, so
+% that fewer pages are left half empty
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+% Pages that hold only floats start at the top instead of centring them
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+
+% Let long URLs in the bibliography break between characters
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+
+%% ==================================================
+%% CUSTOMIZE THESE FIELDS FOR YOUR PROJECT
+%% ==================================================
+
+% Course/Lab header
+\TitlePageHeader{%
+  UCS503 Software Engineering%
+}
+
+% Main project title
+\ProjectTitle{%
+  TripEase%
+}
+
+% Subtitle or project description
+\ProjectSubTitle{%
+  An Integrated Trip Planning and Itinerary Management System%
+}
+
+% Student information (up to 4 students)
+% (set in a two-column table on the title page below)
+\author{%
+  \texttt{1024030709} & Nimitt Malhotra \\
+  \texttt{1024030712} & Manraj Singh \\
+  \texttt{1024030714} & Vatsal Chauhan%
+}
+
+% Degree, year, program
+\TitlePageSubText{%
+  BE Third Year, COE%
+}
+
+% Faculty advisor/guide name
+\AdvisorName{%
+  Ms. Paramveer Sidhu%
+}
+
+% Evaluation period and department info
+\TitlePageFooterText{{%
+    \large End-Semester Evaluation \\[0.2cm]
+    \bfseries Computer Science and Engineering
+    Department%
+  } \\[0.15cm]
+  Thapar Institute of Engineering and Technology,
+  Patiala \\[0.15cm]
+  December 2026%
+}
+
+%% ==================================================
+
+% Title page with the institute logo. It uses the fields set above;
+% only the layout differs from the class: the logo is added at the
+% top, the spacing is adjusted so that everything fits on one page,
+% and no blank page follows.
+\makeatletter
+\renewcommand{\maketitle}{%
+  \begin{titlepage}
+    \centering
+    \vspace*{-2.4cm}
+    \includegraphics[width=0.62\textwidth]{figures/tiet-logo.png}\par
+    \vspace{1.3cm}
+    {\large \textbf{\@tpHeader}\par}
+    \vspace{0.1cm}
+    {\normalsize Project Report\par}
+    \vspace{1.5cm}
+    {\LARGE \textbf{\@tpTitle}\par}
+    \vspace{0.3cm}
+    {\large \@tpSubTitle\par}
+    \vspace{1.5cm}
+    {\large \textbf{Submitted by:}\par}
+    \vspace{0.3cm}
+    {\large \begin{tabular}{@{}l@{\hspace{1em}}l@{}}
+      \@tpAuthors
+    \end{tabular}\par}
+    \vspace{0.4cm}
+    {\normalsize \@tpSubText\par}
+    \vfill
+    {\large \textbf{Submitted to:}\par}
+    \vspace{0.2cm}
+    {\large \@tpAdvisor\par}
+    \vspace{1.2cm}
+    {\normalsize \@tpFooter\par}
+  \end{titlepage}%
+}
+\makeatother
+
+\begin{document}
+
+% Generate title page
+\maketitle
+
+% Table of contents (auto-generated from chapters). The first page
+% is made slightly longer so that the last entry does not spill over.
+\addtocontents{toc}{\protect\enlargethispage{3\baselineskip}}
+\tableofcontents
+\listoffigures
+\listoftables
+
+% ===== CHAPTER 1: INTRODUCTION =====
+
+\chapter{Introduction}
+
+\section{Background and Context}
+
+A group of students planning a four-day trip usually ends up
+using five tools for it: a search engine and travel blogs to
+decide what is worth seeing, a maps app to check whether two
+places are near each other, a notes app or shared document for
+the day-by-day plan, a spreadsheet for the budget, and a group
+chat where all of these are pasted and discussed. None of these
+tools share data. When one person changes the plan, the other
+copies are out of date, and nobody is sure which version is the
+current one.
+
+TripEase is a web application that keeps a trip in one place.
+A trip is a single record that holds the cities, the day-by-day
+itinerary, the places on a map and the budget. When the
+traveller changes one part, the rest is recalculated from the
+same record. This report describes the final state of the
+project at the end-semester evaluation (December 2026): what we
+built, how it is designed, how we tested it, what changed since
+the mid-semester evaluation and what is left as future work.
+
+The project is developed by a team of three in a single
+repository. The application is in the \texttt{code} folder, the
+documentation in \texttt{docs}, and the original proposal in
+\texttt{project-proposal}. The detailed documents that this
+report summarises (requirements, diagrams, data model and use
+cases) are kept in \texttt{docs} and published as a
+documentation site.
+
+\subsection{Problem Statement}
+
+The problem is not a lack of tools but the fact that the tools do
+not share state. In our proposal we listed the pain points we
+had seen in our own group trips:
+
+\begin{itemize}
+  \item \textbf{No single source of truth.} The itinerary exists
+    in several places at once and the copies disagree.
+  \item \textbf{Geography is separate from the plan.} The order of
+    the day is decided in a text document, so nothing warns the
+    group that two stops are on opposite sides of the city.
+  \item \textbf{Manual arithmetic.} The budget is re-totalled by
+    hand every time the plan changes.
+  \item \textbf{Lossy sharing.} A plan sent as a message goes
+    stale as soon as anyone edits the original.
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Project objectives and their status at the
+  end-semester evaluation.}
+\label{tab:objectives}
+\begin{tabularx}{\textwidth}{@{}P{0.4cm}LLP{1.5cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Objective} & \textbf{How it is checked} &
+  \textbf{Status} \\
+\midrule
+1 & A signed-in user can turn a destination, dates, a budget,
+    the number of travellers and optional travel styles into a
+    complete multi-day trip with cities, hotels, meals,
+    activities and a categorised budget, stored as one record
+    that only this user can read. &
+    The trip wizard builds a trip from real places; without a
+    places key it says that place search is not available.
+    Security rules tests in CI. &
+    Done \\
+2 & Every plan is checked against the clock and the money: each
+    day is measured against a 09:00 to 21:00 window, and the
+    budget is recalculated after every edit. &
+    Feasibility, budget engine and budget check tests; the
+    roadmap and budget views. &
+    Done \\
+3 & A generated trip can be edited in place (activities, hotels
+    and cities) without starting again, and every edit is saved
+    as soon as it is made. &
+    Edit flows in the trip page; city editing, trip mutation and
+    trip agent tests. &
+    Done \\
+4 & Every push runs lint, unit tests, the security rules tests
+    and a production build, and every merge into \texttt{main}
+    is deployed to a staging site. &
+    GitHub Actions workflow and Vercel deployment. &
+    Done \\
+5 & Median time to complete an itinerary (TTCI) of 15 minutes
+    or less for first-time users on a 3-day trip with at least 5
+    stops. &
+    Pilot study with 12 to 20 classmates, against their usual
+    tools. &
+    Not done \\
+6 & Expense logging with a planned-versus-actual view, and a
+    read-only link for sharing a trip. &
+    Functional requirements FR-25 and FR-26. &
+    Not done \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Stated formally, the aim is to design and build a web-based
+system in which a user assembles a multi-day trip (destinations,
+an ordered day-wise itinerary, the places on a map and a
+categorised budget) as a single persistent record, and which
+reduces the time and the number of separate tools needed to
+reach a complete itinerary.
+
+\section{Project Objectives}
+
+Table~\ref{tab:objectives} lists the objectives we set, how each
+one is checked and where it stands at the end of the semester.
+Objectives 1 to 4 concern the product and the engineering
+process, and they are met. Objectives 5 and 6 (the pilot study,
+expense logging and sharing) were not completed. They are listed
+as future work in Chapter~\ref{ch:conclusion}.
+
+\section{Changes Since the Proposal}
+
+Some parts of the design changed while we built the system.
+Table~\ref{tab:changes} lists the changes and the reason for each.
+The largest is the use of an AI model. The proposal kept
+AI-generated itineraries out of scope. We now use a model for
+four narrow jobs: deciding how many days to spend in each city,
+suggesting where to go, proposing a change that the traveller
+asked for, and writing a short optional note when a budget is too
+low. The model never picks a place or a price, and every answer
+is checked by our own rules before it is used
+(Section~\ref{sec:planning}). The second is that flights and
+hotels are now estimated. The proposal said they would not be
+priced, but without them the budget could not say whether a trip
+was affordable.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\caption{Differences between the proposal and the final system.}
+\label{tab:changes}
+\begin{tabularx}{\textwidth}{@{}LLL@{}}
+\toprule
+\textbf{Proposal} & \textbf{Final system} &
+  \textbf{Reason} \\
+\midrule
+The user searches for places and adds them to the trip one by
+one. &
+The system generates a full itinerary from real places, and the
+user edits it. &
+We expect a generated draft to be quicker to correct than an
+empty plan is to fill. This has not been tested with users. \\
+AI-generated itineraries out of scope. &
+An AI model does four narrow jobs. Our code checks every answer
+and chooses all places and prices. &
+Fixed rules cannot split an unfamiliar destination into cities,
+answer a question or understand a request in plain words. \\
+Flights and hotels are not priced. &
+Both are estimated from researched fare and hotel data and
+labelled as estimates. Nothing is booked. &
+A budget without flights and hotels leaves out much of the cost
+of a trip. \\
+Weather recorded as future scope. &
+No weather data is fetched. Travis can describe the typical
+weather and says it is not a forecast. &
+Travellers ask about it while planning. \\
+Google Maps for the map, Directions API for routes. &
+Leaflet with OpenStreetMap tiles. Travel times are estimated from
+distance. &
+The map then needs no key and no billing account. \\
+A nearest-neighbour ordering offered as a suggestion. &
+Stops are ordered nearest-first from the hotel when the day is
+generated. The user can reorder them by drag and drop. &
+The ordering is applied once, at generation, and stays
+overridable. \\
+Itinerary items and expenses as Firestore subcollections. &
+The whole trip, including its days and activities, is one
+Firestore document. &
+A trip is small, so one read loads it and one write saves it
+(Section~\ref{sec:datamodel}). \\
+TTCI instrumentation in iteration 2. &
+Not built. &
+Left as future work together with the pilot study. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Work Since the Mid-Semester Evaluation}
+
+At the mid-semester evaluation TripEase could plan, edit and
+check a trip. The second half of the semester added two
+assistants, replaced fixed and placeholder figures with
+researched estimates, removed the built-in demo data and fixed
+the defects that we had reported. Table~\ref{tab:since} compares
+the two states, measured on the repository.
+
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \item \textbf{Travis}, an assistant that suggests where to go
+    and turns a suggestion into a trip.
+  \item \textbf{A trip agent} on the trip page that changes a trip
+    on request, after showing exactly what would change.
+  \item \textbf{Real places only}, ranked by rating and number of
+    reviews, with no demo data.
+  \item \textbf{Estimates} for flights, hotels and meals, priced
+    for the whole group, and a check that says when a budget is
+    too low for a trip.
+  \item \textbf{A place inside the country} (for example Goa
+    within India) that the trip is planned around.
+  \item \textbf{A second AI provider} (Google Gemini) and limits
+    on how often one user can call the server routes.
+  \item \textbf{A reworked interface}: a dark theme, a country
+    picker for 45 supported countries and a trip page that shows
+    one day at a time.
+  \item \textbf{Fixes} for all three defects found at mid-semester,
+    and unit tests for the budget engine and the edit functions,
+    which had none.
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption[The project at the two evaluations.]{The project at the
+  two evaluations. Source and test counts are for the TypeScript
+  files under \texttt{code/src}; the application count leaves out
+  tests and test support files.}
+\label{tab:since}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Measure} & \textbf{Mid-semester} & \textbf{Final} \\
+\midrule
+Functional requirements done & 24 of 27 & 28 of 31 \\
+Use cases & 12 & 14 \\
+Processes in DFD level 1 & 6 & 8 \\
+Application source files & 97 & 162 \\
+Application source lines & 10,375 & 20,482 \\
+Test files & 20 & 94 \\
+Test source lines & 3,006 & 18,397 \\
+Unit tests & 256 & 2,030 \\
+Security rules tests & 11 & 19 \\
+Pull requests merged (in total) & 11 & 35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ===== CHAPTER 2: METHODOLOGY & DESIGN =====
+
+\chapter{Methodology and Design}
+
+\section{Development Process}
+
+We work in iterations. Each piece of work is developed on its own
+branch and merged into \texttt{main} when it works. In the first
+half of the semester the branches were named after the iteration
+number and topic (for example
+\nolinkurl{iteration4-ai-city-planner}). After the iterations on
+the two assistants, the remaining work was split into small
+\texttt{fix} and \texttt{feat} branches, each merged through its
+own pull request. Continuous integration was set up in the first
+iteration, before the feature work grew: every push and pull
+request runs lint, the unit tests, the Firestore security rules
+tests against the emulator and a production build, and a separate
+job scans the history for committed secrets. Every merge into
+\texttt{main} is deployed automatically to a staging site on
+Vercel.
+
+Table~\ref{tab:iterations} shows what each stage delivered and
+when it reached \texttt{main}, taken from the repository history.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\caption{Iterations and the date each one was merged into
+  \texttt{main}.}
+\label{tab:iterations}
+\begin{tabularx}{\textwidth}{@{}P{3.2cm}P{2.3cm}L@{}}
+\toprule
+\textbf{Iteration} & \textbf{Merged} & \textbf{Delivered} \\
+\midrule
+1 & 31 Aug 2026 & Sign-up and sign-in, creating, listing,
+  renaming and deleting trips, adding named places to a trip,
+  Firestore security rules with tests, continuous integration. \\
+Planning experience & 5 Sep 2026 & Trip wizard, itinerary
+  generation, roadmap with activity and hotel editing, and budget
+  breakdown. \\
+2: real places & 5 Sep 2026 & Places provider interface and a
+  Google Places provider; every place records its source. \\
+3: Google Places and map & 5 Sep 2026 & Place search in the
+  activity editor, the places cache and the interactive Leaflet
+  map. \\
+4: AI city planner & 6 Sep 2026 & City planning with an AI model,
+  validation and fallback, the ``Edit cities'' dialog, and API
+  routes protected by Firebase ID tokens. \\
+5: feasibility & 6 Sep 2026 & Travel time estimates, day
+  feasibility warnings, city transfers and nearest-first
+  ordering. \\
+Map polish & 6 Sep 2026 & Map and place card improvements, with
+  tests. \\
+Mid-semester documentation & 11--12 Oct 2026 & Diagrams,
+  requirements document, mid-semester report and additional unit
+  tests. \\
+\midrule
+6: Travis & 4 and 10 Nov 2026 & The Travis assistant, 45
+  supported countries, dark theme and a redesigned interface. \\
+7: trip agent & 11 Nov 2026 & Changing a trip by asking, Gemini
+  support, ranking of places and removal of demo data. \\
+Budget and flights & 13 Nov 2026 & Currency fixes, hotel nights,
+  savings suggestions, flight fare estimates, optional travel
+  styles. \\
+Pricing and validation & 14 Nov 2026 & Input messages, prices for
+  the whole group, hotel price model, activity times. \\
+Focus and rate limits & 14 Nov 2026 & Planning around a place
+  inside the country, matching security rules, rate limits. \\
+Fitting the budget & 15 Nov 2026 & Meals, nights out and sights
+  chosen to fit the budget, and the budget check. \\
+Final documentation & 30 Nov 2026 & Requirements, use cases,
+  diagrams, data model and READMEs brought in line with the final
+  code. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Requirements}
+
+The requirements are written in the classification used in the
+course \cite{sommerville2016}: functional requirements,
+non-functional requirements split into product, organisational
+and external requirements, and domain requirements. Every
+requirement has an identifier so that it can be traced to a use
+case and a test. Table~\ref{tab:reqsummary} summarises them. The
+full list is in \texttt{docs/requirements.md}.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Summary of the requirements.}
+\label{tab:reqsummary}
+\begin{tabularx}{\textwidth}{@{}Lrrr@{}}
+\toprule
+\textbf{Group} & \textbf{Total} & \textbf{Done} &
+  \textbf{Not done} \\
+\midrule
+Functional (FR-1 to FR-31) & 31 & 28 & 3 \\
+Non-functional, product (NFR-1 to NFR-11) & 11 & 9 & 2 \\
+Non-functional, organisational (NFR-12 to NFR-14) & 3 & 3 & 0 \\
+Non-functional, external (NFR-15 to NFR-17) & 3 & 2 & 1 \\
+Domain (DR-1 to DR-8) & 8 & 8 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The functional requirements added since the mid-semester
+evaluation are flight quotes (FR-28), the Travis assistant
+(FR-29), changing a trip by asking (FR-30) and reporting a budget
+that is too low (FR-31). The three functional requirements that
+are not implemented are expense logging (FR-25), a read-only
+share link (FR-26) and recording the time to complete an
+itinerary (FR-27). The two product requirements not met are the
+99\% availability target during the pilot (NFR-2) and the
+15-minute TTCI target (NFR-5). NFR-17 (privacy) is counted as not
+done because its pilot part is not done, although the trip part
+is.
+
+\section{System Architecture}
+
+\subsection{High-Level Design}
+
+Figure~\ref{fig:arch} shows the architecture. TripEase has no
+separate backend server. The browser runs the Next.js client,
+which signs the user in with Firebase Authentication and reads
+and writes the user's own trips in Cloud Firestore directly.
+Firestore security rules are the authorisation layer: a trip can
+be read or changed only by its owner.
+
+Work that needs a secret key runs in Next.js API routes on the
+server: planning the cities, generating and rebuilding an
+itinerary, searching for places, serving place photos, answering
+Travis and proposing changes to a trip. These routes call a
+shared service layer that holds the planning pipeline, the
+itinerary generator, the flight fare model, the hotel and meal
+price models, the budget engine and budget check, the feasibility
+engine, the two assistants and the places provider. The browser
+uses the same service layer to recalculate the budget and the
+feasibility warnings after an edit, so these are never out of
+date with the saved trip. The Google Places, Groq and Gemini keys
+are read only on the server and are never sent to the browser.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/arch.pdf}
+\caption{System architecture.}
+\label{fig:arch}
+\end{figure}
+
+We chose this design because a separate API server would only
+forward requests to the database, and for a three-person team it
+would add hosting and security work without a matching benefit.
+The cost is dependence on Firebase, and the lack of a shared
+store on the server for things such as rate limit counters. To
+keep the dependence contained, all database access goes through
+service files, and the places and AI providers sit behind
+interfaces (NFR-10).
+
+\subsection{Data Flow}
+
+Figure~\ref{fig:dfd0} is the context diagram (DFD level 0). It
+shows TripEase as one process with five external entities: the
+traveller, Firebase Authentication, the places provider (Google
+Places), the AI provider (Groq or Gemini) and the OpenStreetMap
+tile server.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/dfd0.pdf}
+\caption{Data flow diagram, level 0 (context diagram).}
+\label{fig:dfd0}
+\end{figure}
+
+Figure~\ref{fig:dfd1} breaks the system into eight processes:
+authenticate the user (1.0), plan the cities (2.0), generate the
+itinerary (3.0), manage the trip (4.0), analyse feasibility
+(5.0), show the roadmap, map and budget (6.0), answer Travis
+(7.0) and propose a trip change (8.0). There is one data store,
+D1 Trips. Feasibility is read from the stored trip and is never
+written back, which is why process 5.0 only reads from D1.
+Process 7.0 saves nothing. Process 8.0 only reads the trip: a
+proposal that the traveller applies is saved through process 4.0.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.9\textheight,keepaspectratio]{figures/dfd1.pdf}
+\caption[Data flow diagram, level 1.]{Data flow diagram, level 1.
+  It is laid out here for a portrait page; the version in
+  \texttt{docs/diagrams} has the same processes and flows.}
+\label{fig:dfd1}
+\end{figure}
+
+\subsection{Technical Stack}
+
+\begin{itemize}
+  \item \textbf{Framework/Language:} Next.js 16 (App Router) with
+    React 19 and TypeScript 5 \cite{nextjs}.
+  \item \textbf{Database:} Cloud Firestore for trips, Firebase
+    Authentication for accounts (email and password, and Google
+    sign-in) \cite{firestorerules}.
+  \item \textbf{Tools:} Vitest for unit tests \cite{vitest} with
+    Testing Library for components, the Firebase emulator for the
+    security rules tests, ESLint, GitHub Actions for continuous
+    integration, Vercel for deployment, Graphviz for the diagram
+    sources and MkDocs for the documentation site.
+  \item \textbf{Libraries:} Tailwind CSS 4 and Radix UI for the
+    interface, Framer Motion for animation, Leaflet with
+    OpenStreetMap tiles for the map \cite{leaflet,osmtiles},
+    dnd-kit for drag and drop, Recharts for the budget chart, Zod
+    for validating input and generated data \cite{zod}, and jose
+    for verifying Firebase ID tokens.
+  \item \textbf{External services:} Google Places API (New) for
+    place data \cite{placestextsearch}, which is required to build
+    a trip, and Groq \cite{groqstructured} or Google Gemini
+    \cite{geministructured} for the AI model, which is optional.
+\end{itemize}
+
+\section{Data Model}
+\label{sec:datamodel}
+
+Figure~\ref{fig:er} shows the logical data model as an ER diagram
+in Chen notation \cite{chen1976}. There are eight entities. A
+User owns Trips. A Trip contains Cities and has Trip Days, and
+each Trip Day is hosted by one City and includes Activities. A
+City stays at one Hotel. A Trip has exactly one Budget and may
+have one City Plan, which records whether the cities were chosen
+by the AI or by the rule-based planner. Hotel, Budget and City
+Plan are weak entities, because none of them has an identifier of
+its own. Since the mid-semester evaluation a Trip also holds the
+optional place inside the country, the saved flight quote and the
+note about a budget that is too low, and a Hotel records what its
+price is based on.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/er-overview.pdf}
+\caption[ER diagram (Chen notation).]{ER diagram (Chen notation),
+  entities and relationships only. The version with all attributes
+  is in \texttt{docs/data-model.md}.}
+\label{fig:er}
+\end{figure}
+
+In Firestore a whole trip is stored as one document,
+\verb|trips/{tripId}|, with the cities, days, activities,
+budget, city plan and flight quote nested inside it. A trip has a
+handful of cities and a few dozen activities, so it stays far
+below the 1~MiB document limit, and the trip page loads it with
+one read. The cost is that editing one activity writes back the
+whole list of days and the budget, which is acceptable at this
+size. The user account is not stored in Firestore at all: it
+lives in Firebase Authentication, and a trip refers to it through
+\texttt{ownerId}. Values that can be worked out at any time, such
+as travel segments, feasibility warnings and savings suggestions,
+are computed when the page is drawn and are never saved. The
+conversation with the trip agent is kept only in the browser
+tab's session storage.
+
+\section{Use Cases}
+
+Figure~\ref{fig:usecase} is the use case diagram, drawn in the
+notation from the course \cite{booch2005}. The traveller is the
+only human actor. Firebase Authentication, Cloud Firestore, the AI
+provider, the places provider and OpenStreetMap take part as
+other systems. UC-1 to UC-7 are the main use cases from the
+requirements, and UC-13 (ask Travis where to go) and UC-14
+(change a trip by asking) are the two added since the
+mid-semester evaluation. UC-8 to UC-12 are supporting use cases
+that the main ones include or extend: for example, creating a
+trip always includes planning the city split (UC-8), fetching
+places (UC-10) and working out the budget and saving the trip
+(UC-11), while the fallback planner (UC-9) extends UC-8 only when
+the AI cannot be used. Each use case is written out in the course
+template, with typical, alternate and exceptional flows, in
+\texttt{docs/use-cases.md}.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.9\textheight,keepaspectratio]{figures/usecase.pdf}
+\caption{Use case diagram.}
+\label{fig:usecase}
+\vspace{0.1\textheight}% counts towards the float page, so it gets its own page
+\end{figure}
+
+\section{Implementation Details}
+
+\subsection{Module 1: Trip Planning Pipeline}
+\label{sec:planning}
+
+A trip is created in two steps. First the cities are planned,
+then the itinerary is generated for those cities.
+Figure~\ref{fig:activity} shows the whole flow, from the traveller
+pressing the button to the saved trip, including the retry, the
+fallback and the error described below. Its five swimlanes show
+who performs each action: the traveller, TripEase, the AI
+provider, the places provider and Cloud Firestore. The steps are
+also described one by one in \texttt{docs/activity-diagram.md}.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.94\textheight,keepaspectratio]{figures/activity.pdf}
+\caption{Activity diagram of creating a trip (UC-2).}
+\label{fig:activity}
+\end{figure}
+
+\paragraph{City planning.} The server sends the trip details to
+the AI provider and asks only for a list of cities, the number of
+days in each and a short reason. The answer is constrained to a
+JSON schema where the model supports it
+\cite{groqstructured,geministructured}. It is then checked in two
+layers. Zod checks its shape, and our own rules check that it is
+possible: the plan must be for the requested destination, the days
+must add up to the length of the trip, no city may repeat, every
+city needs at least one day, and there can be at most eight cities
+and no more cities than days. If the answer is malformed or breaks
+a rule, the model is asked once more, with a note on what was
+wrong. A missing AI key, a timeout (20 seconds for Groq and 30 for
+Gemini), a quota or authentication error, or a second bad answer
+sends the request to the rule-based planner. The trip records
+which planner produced its cities. If the traveller named a place
+inside the country, the plan is built around it.
+
+\paragraph{Itinerary generation.} For each planned city the
+generator makes four searches, for hotels of the class the budget
+allows, sights, restaurants and nightlife. A test keeps the number
+fixed because each search is billed. Results from another country
+are dropped. The generator picks the best-rated hotel, groups the
+sights by area so that each day covers one part of the city,
+orders the stops nearest-first from the hotel, and deals the
+restaurants into separate breakfast, lunch and dinner lists so
+that one restaurant does not fill all three meals. A stop is added
+to a day only if the day still fits the time window with dinner
+held in reserve, using the same arithmetic as the feasibility
+engine, and activity times are kept in order with time to travel
+between them. The result is validated with Zod before it is
+returned.
+
+\paragraph{Ranking places.} The order in which a search returns
+places is not an order of quality, and a rating of 5.0 from nine
+reviews should not beat 4.7 from twelve thousand. Each place is
+therefore scored with a Bayesian average, which pulls its rating
+$r$, based on $n$ reviews, towards a typical rating of 4.2 until
+it has enough reviews:
+\[
+  q = \frac{n}{n+150}\, r + \frac{150}{n+150} \times 4.2
+\]
+A match with one of the traveller's travel styles adds 0.15, at
+most twice, which breaks ties without overriding quality. Places
+without a rating come last, and duplicates are removed.
+
+\paragraph{Places provider.} Places come from one interface with
+one real implementation, the Google Places API (New) Text Search
+\cite{placestextsearch}; the automated tests use a test double in
+its place. The built-in demo data of the mid-semester prototype
+has been removed. Without a places key, when a search fails, or
+when a city has no hotel or nothing to see, the traveller is told
+and no trip is built (NFR-1). Every place keeps its source, and a
+place without a real source, such as one typed in by the user, is
+labelled ``Not verified''. Answers are cached on the server for 10
+minutes, with at most 500 entries, so that the same search is not
+paid for twice.
+
+\subsection{Module 2: Feasibility Engine}
+
+The feasibility engine answers whether a day can actually happen.
+Distances are great-circle (haversine) distances
+\cite{sinnott1984}, multiplied by a detour factor of 1.3 for road
+travel. The travel mode and speed are chosen by distance: within a
+city, walking up to 1.2~km and then car; between cities, car,
+then train up to 400~km, then flight. Car, train and flight times
+include a fixed overhead for getting started (three hours for a
+flight), so a short flight is not reported as taking only minutes.
+A day's total is the time at each place, plus the travel between
+them, plus a buffer of 30 minutes and 10 more per stop, measured
+against the 09:00 to 21:00 window (720 minutes). A day over the
+limit is marked red, and a day with 45 minutes or less to spare is
+marked amber. A change of city appears as its own travel step on
+the arrival day. All of this is arithmetic over the saved trip, so
+it costs no API calls and needs no stored state. All travel times
+are labelled as estimates, because no routing service is used
+(NFR-16).
+
+\subsection{Module 3: Cost Estimates}
+\label{sec:estimates}
+
+The places service gives no airfare and no hotel price, so
+TripEase estimates them from researched data kept in the code with
+notes on where each figure came from. Every amount is shown as an
+estimate, and none of it is a live price.
+
+\paragraph{Flights.} A quote is a return economy fare for every
+traveller from one of 41 Indian airports. It starts from a year of
+published fares for the route, or the nearest researched route, and
+adjusts it:
+\begin{center}
+yearly average $\times$ month $\times$ booking advance $\times$
+weekday $\times$ seats
+\end{center}
+The data covers 129 arrival airports in 44 countries and 27 Indian
+domestic routes, collected on 13 November 2026 from KAYAK India,
+momondo and Cheapflights. Other domestic routes use a model based
+on distance, with a connection through a hub when that is cheaper.
+A quote gives a low, typical and high fare and says what it was
+built from. The same inputs on the same day give the same quote,
+and a saved quote is kept when the trip is rebuilt unless the
+first city changes (FR-28).
+
+\paragraph{Hotels.} The data holds typical 3, 4 and 5-star prices
+for 97 cities in 44 countries. A city without figures is modelled
+from its country's main city, scaled for the kind of place it is
+(for example a beach town), and failing that taken from the
+country, the region or all cities. Where a source gave only one
+typical price, the other classes are derived from it and labelled
+as derived. India's GST is added. The hotel class is the highest
+one whose price fits 40\% of the budget spread over the nights and
+rooms of the trip (DR-6).
+
+\paragraph{Meals and nights out.} A place's Google price level is
+priced as a budget, mid-range, upscale or luxury meal in that
+country, using resident prices from Numbeo \cite{numbeomeals}; the
+two highest levels are modelled as multiples of the mid-range
+price. After flights, hotels, transfers and local transport are
+priced, the money left per person per day decides how dear a meal
+(up to 70\% of it) and a night out (up to 20\% of it) may be.
+Expensive sights are planned last (DR-7).
+
+\subsection{Module 4: Budget Engine, Budget Check and Savings}
+
+The budget engine adds up the trip in eight categories: flights,
+hotels, food, activities, transport, shopping, miscellaneous and
+an emergency buffer. The trip is priced for the whole group: one
+room for every two travellers, meals and sights once per
+traveller, and transfers, local transport and shopping once for
+the group (DR-3). Miscellaneous is 4\% of the other costs, the
+buffer is 5\% of the user's budget with a minimum of INR 3,000, and
+local transport is INR 500 a day. These fixed amounts are converted
+into the trip's currency. The budget is recalculated after every
+edit.
+
+\paragraph{Is the budget realistic?} The budget check works out
+the cheapest version of the trip: its flights, 3-star hotels,
+three simple meals a day, the transfers and local transport, plus
+miscellaneous and the buffer, rounded up (DR-8). The plan then
+\emph{fits} the budget, is \emph{over} it (a cheaper plan could
+fit) or the budget is \emph{too low} for this trip at all. In the
+last case the budget tab shows the minimum, and the trip is still
+built. The wizard gives a rough warning before generation. An AI
+note may explain the shortfall in words: it may contain no
+numbers, it is dropped if it takes more than 8 seconds, and it is
+hidden once an edit changes the figures it was written for. The
+verdict and every number come from code, never from the model.
+
+\paragraph{Savings suggestions.} When the estimate is above the
+budget, the budget tab shows up to three suggestions, each with an
+estimated saving: a cheaper hotel in place of the most expensive
+one that is above 3-star, a shared tour instead of the most
+expensive sight or outing that costs more than INR 1,500 a person,
+and local restaurants. A suggestion no longer edits
+the trip itself, as it did at mid-semester. It opens the trip agent
+with the request filled in, so that a real place is found and the
+traveller confirms the change.
+
+\subsection{Module 5: Editing and Persistence}
+
+On the trip page, which shows one day at a time, the traveller can
+add, edit, remove and drag activities, change a city's hotel, and
+replace an activity with a real place found through search. Each
+change is applied to the trip in the browser, the budget is
+recalculated, and the changed itinerary fields of the trip are
+written to Firestore in one update, together with the time of the
+change. Because the page listens to the trip document, the
+roadmap, map and budget update as soon as the write is made.
+
+Editing the list of cities is handled by the server. The dialog
+runs the same plan checks as the AI's answer while the traveller
+types, and the server checks the list again before rebuilding. A
+city that is kept keeps its hotel and its edited activities; only
+new or renamed cities, and extra days added to an existing city,
+cost a new places lookup. Editing the cities therefore does not
+throw away the rest of the traveller's work.
+
+\subsection{Module 6: Travis, the Trip Assistant}
+
+Travis helps a traveller who has not decided where to go. It takes
+a description in plain words and suggests up to three places, each
+with the best months to go, and a chosen suggestion starts the
+trip wizard. Suggestions must be in one of the 45 supported
+countries, optionally with a place inside it. Travis has no live
+prices, so it must not state any: cost is described only as lower,
+typical or higher for that time of year. A prompt cannot guarantee
+this, so a price guard in code looks for amounts of money in the
+answer. An answer with a price, an unsupported country or unusable
+JSON is sent back to the model once; if a price survives, the
+sentence containing it is removed. There is no rule-based stand-in
+for a conversation, so without a model Travis says it is not
+available, and planning a trip by hand carries on working.
+
+\subsection{Module 7: Trip Agent}
+\label{sec:agent}
+
+The trip agent is Travis on a trip's page, and it follows one rule:
+the model proposes, and TripEase decides. The model never edits a
+trip. It returns a reply and a list of at most eight operations of
+seven kinds: remove, move, replace or add an activity, change a
+hotel, set the list of cities, or set the trip length. Each
+operation is checked with Zod and against the trip, and a new place
+is asked for as a short search phrase that the places provider
+resolves to a real place. If an answer is unusable or an operation
+cannot be carried out, the model is asked once more with the
+problem described. Our code then builds a change set: the new
+cities, days, budget and, where needed, flight quote.
+
+The traveller sees what would change, including the effect on the
+estimate and on days that no longer fit, and nothing is saved until
+they confirm. The change can be undone. Each proposal is tied to a
+fingerprint of the trip it was made for, so a proposal that has
+become stale because the trip changed cannot overwrite the newer
+work. The agent also answers questions about the trip, such as
+what is worth seeing or eating; for those it is given real
+top-rated places from the places provider, and it states no
+prices.
+
+\subsection{Module 8: Security}
+
+Security rules restrict every trip to its owner, deny everything
+that is not explicitly allowed, do not let the owner of a trip be
+changed after it is created, and check the shape of the place
+inside the country (NFR-7). The API routes that spend external
+quota (plan, generate, rebuild, place search, Travis and the trip
+agent) require a Firebase ID token and return 401 without one. The
+server verifies the token as a JSON Web Token \cite{rfc7519}
+against Google's published public keys, as described in the
+Firebase documentation \cite{firebaseverify}. This needs no
+service-account secret on the server. The trade-off is that a
+revoked token is not detected and stays usable until it expires,
+which takes at most one hour. The photo route cannot use a bearer
+token, because browsers do not send headers for images, so the
+server signs each photo link it issues and rejects any link
+without a valid signature.
+
+Each of the six token-protected routes also limits how often one
+user can call it in ten minutes: 10 requests for planning, 10 for
+generation, 20 for rebuilding, 30 for place search, 20 for Travis
+and 30 for the trip agent. A request over the limit gets status 429
+with the time to wait. The counts are kept in each server
+instance's memory, so this is protection against runaway loops and
+casual abuse, not a guarantee (NFR-8).
+
+% ===== CHAPTER 3: RESULTS & EVALUATION =====
+
+\chapter{Results and Evaluation}
+
+\section{Testing Methodology}
+
+\begin{itemize}
+  \item \textbf{Unit Testing:} The services, API routes and
+    interface components have unit tests written with Vitest.
+    There are 2,030 tests in 94 files, and all of them pass.
+    Table~\ref{tab:tests} groups them by area.
+  \item \textbf{Integration Testing:} Many tests run several parts
+    together. The city planning, Travis and trip agent pipelines
+    are tested with an injected AI provider that can return a valid
+    answer, an answer that breaks the rules, malformed JSON or an
+    error. Generated itineraries are checked with the feasibility
+    engine, the API routes are called with test requests, and
+    components are rendered and operated with Testing Library. A
+    test double stands in for Google Places, so no test calls a
+    live service. The 19 Firestore security rules tests run against
+    the Firestore emulator and check that owners can read and
+    change their trips while other users and signed-out requests
+    are refused. We do not have end-to-end tests that drive the
+    application in a real browser.
+  \item \textbf{Static Checks:} ESLint, the TypeScript type check
+    and a production build all pass.
+  \item \textbf{Performance Testing:} We measured the time taken by
+    the parts of the system that run on our own code, with the test
+    double for places, so that network time is excluded
+    (Section~\ref{sec:perf}).
+  \item \textbf{User Testing:} Not done. The pilot study with 12 to
+    20 classmates was not run.
+\end{itemize}
+
+All of these tests except the rules tests run with
+\texttt{npm test}. The rules tests run with
+\texttt{npm run test:rules}, which needs Java for the emulator.
+Lint, both test commands and the build run in continuous
+integration on every push.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Unit tests by area.}
+\label{tab:tests}
+\begin{tabularx}{\textwidth}{@{}P{3.6cm}Lrr@{}}
+\toprule
+\textbf{Area} & \textbf{What is tested} & \textbf{Files} &
+  \textbf{Tests} \\
+\midrule
+City planning and AI providers & Plan checks, rule-based planner,
+  retry and fallback, city editing, Groq and Gemini providers &
+  8 & 94 \\
+Travis & Conversation pipeline, price guard, suggested dates,
+  validation and stored drafts & 7 & 247 \\
+Trip agent & Proposals, building and applying change sets,
+  recommendations, stale proposals and stored conversations &
+  7 & 263 \\
+Budget, prices and flights & Budget engine, budget check and note,
+  flight quotes, hotel rates, meal prices, currency and nights &
+  10 & 269 \\
+Generation and places & Generated itineraries, spending limits,
+  places requests per trip, Google provider, cache and ranking &
+  8 & 133 \\
+Feasibility & Distances, travel times, durations, ordering,
+  schedules and day evaluation & 7 & 143 \\
+API routes and security & The API routes, Firebase ID token
+  verification and rate limits & 9 & 134 \\
+Interface components & Landing page, sign-in, dashboard, wizard,
+  trip page, map, budget and the two assistants & 25 & 474 \\
+Trip data and utilities & Countries, input checks, destination
+  focus, trip edits, map points, formatting and theme & 13 & 273 \\
+\midrule
+\textbf{Total} & & \textbf{94} & \textbf{2,030} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Performance Metrics}
+\label{sec:perf}
+
+Table~\ref{tab:perf} shows the measured times. Each step was run
+50 times with the test double for places, on Node.js 22 on a
+Windows 11 laptop (Intel Core i5-11260H, 16~GB of memory). We
+repeated the whole measurement three times and report the middle of
+the three medians. Two sample trips were used: a 9-day trip to
+Thailand for two travellers from Delhi with a budget of INR
+1,50,000, which the rule-based planner split into Bangkok (4 days),
+Phuket (3 days) and Chiang Mai (2 days) with 40 activities; and a
+3-day trip around Jaipur for four friends from Mumbai with a budget
+of INR 30,000, with 14 activities. These figures cannot be compared
+directly with the mid-semester ones, which were measured in a
+different environment with different place data and less work per
+trip.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption[Measured time of the steps that run on our own code.]{Median
+  time of the steps that run on our own code (test double for
+  places, 50 runs).}
+\label{tab:perf}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Step} & \textbf{Thailand, 9 days} &
+  \textbf{Jaipur, 3 days} \\
+\midrule
+City planning, rule-based planner & 0.004 ms & under 0.001 ms \\
+City planning, mock AI provider with checks & 0.031 ms & 0.010 ms \\
+Itinerary generation & 0.746 ms & 0.351 ms \\
+Flight quote & 0.017 ms & 0.080 ms \\
+Feasibility analysis of the whole trip & 0.048 ms & 0.007 ms \\
+Budget check & 0.025 ms & 0.008 ms \\
+Savings suggestions & 0.008 ms & 0.002 ms \\
+Trip agent change set: remove an activity & 0.122 ms & 0.068 ms \\
+Trip agent change set: shorten the trip & 0.531 ms & 0.421 ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each of these steps takes under a millisecond, so the time a user
+waits is set by the external services: the AI call, which is cut
+off after 20 or 30 seconds (NFR-3), and the place searches, of
+which there are four per city and which are cached for 10 minutes
+(NFR-4). We have not measured these with live keys.
+
+\subsection{The Sample Trips Revisited}
+
+We ran the two sample trips and the trip that exposed the currency
+defect again (Table~\ref{tab:examples}). The place data comes from
+the test double, so prices that depend on a particular place are
+illustrative, and flight quotes depend on the day they are made.
+The flight, hotel-class and budget rules are those of the final
+system.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption[Budget estimates for the sample trips.]{Budget estimates
+  for the sample trips at the two evaluations. A dash marks a
+  figure that did not exist at mid-semester or was not recorded.}
+\label{tab:examples}
+\begin{tabularx}{\textwidth}{@{}Lrrr@{}}
+\toprule
+\textbf{Trip and figure} & \textbf{Budget} &
+  \textbf{Mid-semester} & \textbf{Final} \\
+\midrule
+Thailand in rupees: estimate & INR 1,50,000 & INR 1,45,965 &
+  INR 2,22,238 \\
+Thailand in rupees: cheapest version & INR 1,50,000 & --- &
+  INR 1,71,000 \\
+Thailand in US dollars: estimate & USD 1,800 & USD 9,295 &
+  USD 2,682 \\
+Jaipur: estimate & INR 30,000 & INR 1,27,384 & INR 1,02,965 \\
+Jaipur: flights & INR 30,000 & INR 1,00,000 & INR 46,320 \\
+Jaipur: cheapest version & INR 30,000 & --- & INR 70,000 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Both sample budgets are now below the cheapest version of their
+trip and are reported as too low. For Thailand the final estimate
+is made up of flights
+(INR 65,240), hotels (48,500), food (44,000), activities (15,800),
+transport (31,439), shopping (1,500), miscellaneous (8,259) and the
+buffer (7,500). The trip that fitted its budget at mid-semester no
+longer does, mainly because meals and sights are now counted for
+every traveller and flights and hotels come from researched
+figures. We have not compared either estimate with real bookings,
+so we cannot say how accurate they are.
+
+\subsection{Metrics from the Proposal}
+
+The proposal defined a primary metric and several secondary metrics
+for a pilot study (Table~\ref{tab:metrics}). The pilot was not run,
+so the user metrics were not measured. We have not changed the
+targets.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Evaluation metrics from the proposal.}
+\label{tab:metrics}
+\begin{tabularx}{\textwidth}{@{}P{3.5cm}LP{4.2cm}@{}}
+\toprule
+\textbf{Metric} & \textbf{Target} & \textbf{Status} \\
+\midrule
+Time to complete an itinerary (TTCI) & Median of 15 minutes or
+  less for a 3-day trip with at least 5 stops & Not measured \\
+Tool count & One tool for the planning task & Not measured \\
+Task completion rate & At least 80\% complete the task unaided &
+  Not measured \\
+Re-order rate after viewing the map & Reported, no target &
+  Not measured \\
+Perceived clarity & Mean of at least 4 on a 1 to 5 scale &
+  Not measured \\
+Reliability of sign-in and saving & At least 99\% on staging
+  during the pilot & Not measured \\
+Delivery cadence & Every iteration ends with a green build on
+  staging & CI passes on the final merge; one run on
+  \texttt{main} failed on 14 Nov and later runs passed \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Analysis}
+
+\paragraph{Objectives.} Objectives 1 to 4 are met. A signed-in
+user can create a complete trip from the wizard, edit it by hand or
+by asking, and see the map, the feasibility warnings and the budget
+update with each change. Continuous integration and automatic
+deployment are in place. Objectives 5 and 6 (the pilot, expenses
+and sharing) were not completed.
+
+\paragraph{Where the system goes beyond the proposal.} The proposal
+described a tool in which the user adds every place by hand and in
+which flights and hotels are not priced. The final system generates
+a complete first draft from real places, checks every day against
+the clock, estimates the cost for the whole group, says when a
+budget cannot work, suggests where to go and changes a trip on
+request. It records where each place came from, and it never fills
+a trip with invented places.
+
+\paragraph{Challenges and how we handled them.}
+\begin{itemize}
+  \item \textbf{AI answers cannot be trusted as they are.} A model
+    can return an answer that is well-formed but impossible. Every
+    use follows the same pattern: a fixed shape, checks in code, at
+    most one correction round, and a fallback or a clear message.
+  \item \textbf{A model volunteers prices.} A plausible fare would
+    be read as a quote, so amounts of money are detected and removed
+    in code, not only forbidden in the prompt.
+  \item \textbf{Letting a model change a user's data.} The model
+    only proposes operations. The change is previewed, confirmed,
+    reversible, and refused if the trip has changed since.
+  \item \textbf{No source for airfares and hotel prices.} We
+    researched them, kept the sources beside the data, modelled the
+    gaps and show what each figure is based on.
+  \item \textbf{Placeholder data looks real.} Demo places could be
+    mistaken for recommendations, so we removed them and show an
+    error when real places cannot be fetched.
+  \item \textbf{Paid and abusable services.} Four searches per city,
+    a cache and per-user rate limits keep the cost bounded.
+  \item \textbf{Plans that cannot happen.} The feasibility engine
+    is used while a day is generated as well as when it is
+    displayed.
+  \item \textbf{Keeping keys secret.} All calls that need a key run
+    on the server, and the photo route only accepts links that the
+    server has signed.
+\end{itemize}
+
+\paragraph{Defects from the mid-semester evaluation.} All the
+problems that we reported at mid-semester have been dealt with
+(Table~\ref{tab:fixed}).
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Problems reported at the mid-semester evaluation.}
+\label{tab:fixed}
+\begin{tabularx}{\textwidth}{@{}LL@{}}
+\toprule
+\textbf{Problem} & \textbf{What was done} \\
+\midrule
+The wizard allowed a trip with no travel style, but the server
+rejected it. &
+Travel styles are optional in both. \\
+Fixed budget amounts were not converted between currencies. &
+Every fixed amount is converted into the trip currency. \\
+Flights for destinations without prepared data cost a default of
+INR 25,000 per traveller. &
+Fares are estimated per route from researched data and a distance
+model (Section~\ref{sec:estimates}). \\
+The budget engine and the edit functions had no unit tests. &
+They now have 65 and 20 tests. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Limitations of the final system.}
+\begin{itemize}
+  \item Travel times come from distance, not from a routing
+    service, one set of transfer rates is used for every country,
+    and opening hours are not fetched.
+  \item Flight and hotel prices are modelled from data collected in
+    November 2026 and will age. Meal prices are what residents pay,
+    so bills in tourist areas are usually higher.
+  \item Conversion between currencies uses fixed approximate rates
+    (INR 83 to the US dollar), while the hotel and meal data was
+    converted into rupees at INR 94.20, the rate on 13 November
+    2026. A rupee estimate shown in US dollars is therefore about
+    13.5\% higher than it would be at the second rate.
+  \item Google gives no price for most sights; such a sight is
+    shown as free, so the activities total can be too low.
+  \item What Travis says about seasons and weather is the model's
+    general knowledge, not checked data.
+  \item Rate limits are best-effort, and a revoked sign-in token
+    works until it expires.
+\end{itemize}
+
+% ===== CHAPTER 4: CONCLUSION =====
+
+\chapter{Conclusion}
+\label{ch:conclusion}
+
+\section{Summary of Work}
+
+TripEase is a working web application that covers the planning part
+of the problem. A traveller signs in, answers a short wizard, or
+asks Travis where to go, and gets a complete multi-day trip with
+cities, hotels, meals, activities, a map and an estimated budget,
+all kept in one record that only they can see. They can change any
+part of it by hand or by asking, and the map, the feasibility
+warnings and the budget follow. The design is documented with data
+flow, architecture, ER, use case and activity diagrams and a
+requirements document. There are 2,030 unit tests and 19 security
+rules tests, and they run in continuous integration on every push.
+Of the 31 functional requirements, 28 are done. The remaining three
+(expenses, sharing and recording the time to complete an itinerary)
+and the pilot study were not completed.
+
+\section{Key Findings}
+
+\begin{itemize}
+  \item \textbf{Finding 1:} An AI model can be used safely when it
+    only proposes. Because every answer is checked in code, and
+    places and prices never come from the model, a wrong answer
+    leads to a retry, a fallback or a message, not to a wrong trip
+    being saved without the traveller seeing it.
+  \item \textbf{Finding 2:} The code that plans, generates and
+    checks a trip takes under a millisecond for each step, so the
+    waiting time for the user comes from the external services.
+    Reducing and caching their calls matters more than optimising
+    our own code.
+  \item \textbf{Finding 3:} A budget estimate is only as good as
+    the data behind it. Replacing fixed amounts and placeholder
+    prices with researched figures changed our sample totals by a
+    large amount, and a trip that appeared affordable no longer did.
+    The defects of the mid-semester prototype became visible only
+    when we looked beyond the destination we had tested most.
+  \item \textbf{Finding 4:} Honest failure is part of the design.
+    Removing the demo data meant that the application now has to say
+    what it cannot do, and each assistant, search and estimate needs
+    its own answer to what happens when it fails.
+\end{itemize}
+
+\section{Future Work and Recommendations}
+
+\begin{enumerate}
+  \item Build expense logging with a planned-versus-actual view
+    (FR-25) and a read-only share link (FR-26).
+  \item Record the time from creating a trip to completing it
+    (FR-27) and run the pilot study to measure TTCI and the
+    secondary metrics against the targets fixed in the proposal.
+  \item Add browser-based end-to-end tests, and measure response
+    times with live keys.
+  \item Use one source of exchange rates for both stored data and
+    display, compare the estimates with real bookings, and refresh
+    the price data or replace it with a live pricing service.
+  \item Mark sights whose price is unknown as such, instead of
+    showing them as free.
+  \item For a real deployment: use a routing service and opening
+    hours, keep rate limit counts in a shared store, move token
+    verification to the Firebase Admin SDK if revoked sessions must
+    be cut off at once, and move to a paid map tile host, since the
+    OpenStreetMap tile service is meant for light use
+    \cite{osmtiles}.
+\end{enumerate}
+
+\section{Final Remarks}
+
+The main thing we have learned is that much of the design work in
+this project is about making external services safe to depend on:
+checking what they return, deciding what happens when they fail,
+and labelling estimates as estimates. Adding two assistants did not
+change that; it made the rule that code decides, and the model only
+proposes, more important. What the project still cannot answer is
+whether TripEase saves a group time, which only a study with real
+users can show.
+
+% ===== BIBLIOGRAPHY =====
+
+% Print bibliography with heading in TOC
+\printbibliography[heading=bibintoc]
+
+\end{document}
