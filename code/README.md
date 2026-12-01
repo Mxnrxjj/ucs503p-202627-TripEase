@@ -15,9 +15,10 @@ Tell TripEase where you want to go → it plans it → you explore it → edit i
 - **Travis, the trip assistant** — for a traveller who hasn't decided yet. Ask
   where to go this summer, or when somewhere usually costs less, and Travis
   suggests up to three places with the best months to go; one click turns a
-  suggestion into a trip. Travis never states a price: cost is only ever
-  "lower", "typical" or "higher" for the time of year, with the reason (see
-  "Travis, the trip assistant" below).
+  suggestion into a trip. Travis also answers travel questions. The model never
+  writes a price: a suggestion's cost is "lower", "typical" or "higher" for the
+  time of year, and a budget question gets an estimate worked out by
+  `lib/services/budget-estimate.ts` (see "Travis, the trip assistant" below).
 - **Budget-aware planning** — every hotel, meal and activity rolls up into a
   categorized budget (flights, hotels, food, activities, transport, shopping,
   misc, buffer) that recalculates on every edit, with deterministic "ways to
@@ -301,8 +302,13 @@ that cannot be found, a length outside 1 to 30 days, more than 8 cities, a
 length shorter than the number of cities, and a request that changes nothing.
 The model is asked again once, naming the problem; it is never asked again for
 a timeout or quota failure. After that the traveller is told what could not be
-done and the trip is unchanged. Its sentence never states a price (the same
-price guard as Travis).
+done and the trip is unchanged. The model's sentence never states a price (the
+same price guard as Travis).
+
+**Cost questions.** Both assistants have the model report what was asked
+(`costQuestion`: country, days, travellers, month, departure city) and add the
+figures themselves with `budget-estimate.ts`. On a trip's page, a question about
+the trip as it stands is answered from its saved budget.
 
 **Why the route saves nothing.** The server has no database access, so the
 trip travels with the request and the proposal travels back. Saving a confirmed

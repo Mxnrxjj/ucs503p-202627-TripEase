@@ -410,7 +410,7 @@ If the estimate is above the budget, UC-12 adds its suggestions after step 7. If
 | Actors | Traveller (initiates), AI provider |
 | Type | Primary |
 | Purpose | Help a traveller who has not decided where to go. |
-| Overview | The traveller describes what they want. Travis suggests up to three places with the best months to go, and the traveller can start a trip from one of them. |
+| Overview | The traveller describes what they want. Travis suggests up to three places with the best months to go, and the traveller can start a trip from one of them. Travis also answers travel questions, including what a trip would cost. |
 | Pre condition | The traveller is signed in. |
 | Post condition | None, unless the traveller starts a trip from a suggestion. Then the new-trip wizard opens with the suggestion filled in (UC-2). |
 | Requirements | FR-29 |
@@ -419,13 +419,15 @@ If the estimate is above the budget, UC-12 adds its suggestions after step 7. If
 
 1. (AA) The traveller opens the Travis page and writes what they want, for example a beach holiday in summer.
 2. (SA) The system sends the conversation so far to the AI provider. The server stores nothing about the conversation.
-3. (SR) Travis answers in a few sentences and shows up to three suggestions. Each has the best months to go and says whether that time of year usually costs less, the usual amount or more, with the reason. Travis never states a price.
+3. (SR) Travis answers in a few sentences and shows up to three suggestions. Each has the best months to go and says whether that time of year usually costs less, the usual amount or more, with the reason. The AI never writes a price.
 4. (AA) The traveller selects "Plan this trip" on a suggestion.
 5. (SR) The new-trip wizard opens with that suggestion filled in (UC-2).
 
 **Alternate flow**
 
-- **Step 1:** The traveller asks about a place TripEase does not plan trips to. Travis says so briefly and suggests the closest of the supported countries.
+- **Step 1:** The traveller asks to go to a place TripEase does not plan trips to. Travis says so briefly and suggests the closest of the supported countries.
+- **Step 1:** The traveller asks a general travel question, such as what to pack. Travis answers it and the use case ends.
+- **Step 1:** The traveller asks what a trip would cost. Travis replies, and the system adds its own estimate for a budget and a comfortable trip, saying what it assumed. If no country was named, Travis asks which one.
 
 **Exceptional flow**
 
@@ -458,6 +460,7 @@ If the estimate is above the budget, UC-12 adds its suggestions after step 7. If
 **Alternate flow**
 
 - **Step 5:** The traveller ignores the proposal or asks for something else. The old proposal is discarded and nothing changes.
+- **Step 1:** The traveller asks a question instead of a change. Travis answers it. For a question about cost, the system adds the trip's own estimate, or a fresh one if the question changes the country, dates, party or departure city. Nothing is changed.
 - **Step 7:** The traveller selects "Undo". The trip goes back to how it was. Undo is offered only while the trip still has the version that the change produced, so it never erases later edits.
 
 **Exceptional flow**

@@ -1,6 +1,6 @@
 import { postAuthenticated } from "@/lib/api-client";
 import { destinationLabel } from "@/lib/trip-focus";
-import { MAX_HISTORY_MESSAGES } from "@/lib/validation/travis";
+import { MAX_ASSISTANT_MESSAGE_CHARS, MAX_HISTORY_MESSAGES } from "@/lib/validation/travis";
 import type { TravisChatMessage, TravisMessageInput, TravisResponse } from "@/types/travis";
 
 /**
@@ -15,7 +15,12 @@ import type { TravisChatMessage, TravisMessageInput, TravisResponse } from "@/ty
 
 /** The wire form of a conversation: plain text, most recent turns only. */
 export function toRequestMessages(messages: TravisChatMessage[]): TravisMessageInput[] {
-  return messages.slice(-MAX_HISTORY_MESSAGES).map((message) => {
+  return messages.slice(-MAX_HISTORY_MESSAGES).map((original) => {
+    // A reply with an estimate added can outgrow what the server accepts back.
+    const message =
+      original.role === "assistant" && original.content.length > MAX_ASSISTANT_MESSAGE_CHARS
+        ? { ...original, content: original.content.slice(0, MAX_ASSISTANT_MESSAGE_CHARS) }
+        : original;
     if (message.role === "assistant" && message.suggestions && message.suggestions.length > 0) {
       return {
         role: message.role,

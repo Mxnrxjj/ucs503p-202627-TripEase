@@ -60,17 +60,28 @@ export function roundingStep(currency: string): number {
   return currency === "INR" ? 1_000 : 10;
 }
 
+/** How comfortable a version of a trip to cost: the hotel class and the meals. */
+export type CostLevel = "budget" | "mid";
+
 export function minimumTrip(input: MinimumTripInput): MinimumTrip {
+  return tripCost(input, "budget");
+}
+
+/**
+ * What a trip with nothing optional in it costs at a given level. "budget" is
+ * the floor the budget check uses; "mid" is 4-star hotels and mid-range meals.
+ */
+export function tripCost(input: MinimumTripInput, level: CostLevel): MinimumTrip {
   const people = partySize(input.travelers);
   const days = Math.max(1, Math.floor(input.dayCount));
   const prices = spendPricesFor(resolveCountry(input.destination)?.code ?? null);
 
   const hotelsInr = input.cities.reduce((sum, city) => {
     const nights = Math.max(0, city.nights);
-    const rate = hotelRate({ city: city.name, destination: input.destination, maxPerNightInr: null, tier: "budget" });
+    const rate = hotelRate({ city: city.name, destination: input.destination, maxPerNightInr: null, tier: level });
     return sum + rate.perNightInr * nights * roomsFor(people);
   }, 0);
-  const foodInr = dailyFoodInr("budget", prices) * people * days;
+  const foodInr = dailyFoodInr(level, prices) * people * days;
   const transportInr = Math.max(0, input.transfersInr) + DAILY_TRANSPORT_INR * days;
   const flightsInr = Math.max(0, input.flightsInr);
 

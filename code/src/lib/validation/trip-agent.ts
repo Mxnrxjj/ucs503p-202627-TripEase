@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ACTIVITY_CATEGORY_ICON, type ActivityCategory } from "@/types/itinerary";
 import type { EditOperation } from "@/types/trip-agent";
 import { MAX_TRIP_DAYS } from "@/lib/trip-input-checks";
+import { costQuestionSchema } from "@/lib/validation/cost-question";
 import { travelStyleSchema } from "@/lib/validation/shared";
 import { budgetBreakdownSchema, citySchema, flightQuoteSchema, travelerTypeSchema, tripDaySchema } from "@/lib/validation/trip";
 
@@ -108,6 +109,8 @@ export const llmTripEditSchema = z.object({
    */
   reply: z.string().trim().min(1).max(MAX_REPLY_CHARS),
   operations: z.array(llmOperationSchema).max(MAX_OPERATIONS),
+  /** Set when the traveller asked what something costs. The app works out the figures. */
+  costQuestion: costQuestionSchema.nullish().catch(null),
 });
 
 export type LlmOperation = z.infer<typeof llmOperationSchema>;

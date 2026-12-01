@@ -15,6 +15,11 @@ export function toDateInputValue(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** The `YYYY-MM-DD` date `days` after `value`. */
+export function addDaysIso(value: string, days: number): string {
+  return toDateInputValue(new Date(parseDateInput(value).getTime() + days * MS_PER_DAY));
+}
+
 /**
  * Number of calendar days a trip spans, counting both endpoints: a trip that
  * starts and ends on the same day is 1 day long. Returns 0 when the range is

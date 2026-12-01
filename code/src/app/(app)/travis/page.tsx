@@ -17,7 +17,7 @@ export default function TravisPage() {
             Ask Travis
           </h1>
           <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">
-            Where and when to go, from the {COUNTRIES.length} countries TripEase plans trips to.
+            Where and when to go, what it might cost and your travel questions, for the {COUNTRIES.length} countries TripEase plans trips to.
           </p>
         </div>
       </header>

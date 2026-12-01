@@ -1,5 +1,6 @@
 import { toDateInputValue } from "@/lib/date";
 import { AIProviderError, type AIProvider } from "@/lib/services/ai";
+import { answerTripCostQuestion } from "@/lib/services/budget-estimate";
 import type { PlacesProvider } from "@/lib/services/places/provider";
 import { containsPriceClaim, stripPriceClaims } from "@/lib/services/travis/price-guard";
 import { MAX_AGENT_HISTORY_MESSAGES, toEditOperation } from "@/lib/validation/trip-agent";
@@ -35,10 +36,15 @@ export interface TripAgentResult {
 
 const SHAPE_REPAIR = "Your answer was not valid JSON in the required shape. Reply with JSON only, exactly matching the schema.";
 const GENERIC_REPLY = "Here is what I'd change.";
+const COST_REPLY = "Here is what I estimate.";
+const NO_PRICE_REPLY = "I can't quote prices myself. Ask me what this trip costs and I'll show TripEase's estimate.";
 
-/** The model's sentence, with any amount of money cut out: the agent never states a price. */
-function safeReply(text: string): string {
-  return containsPriceClaim(text) ? stripPriceClaims(text) || GENERIC_REPLY : text;
+/**
+ * The model's sentence, with any amount of money cut out: the model never states
+ * a price. `fallback` is what is said when nothing is left.
+ */
+function safeReply(text: string, fallback: string): string {
+  return containsPriceClaim(text) ? stripPriceClaims(text) || fallback : text;
 }
 
 function withoutDuplicates(operations: EditOperation[]): EditOperation[] {
@@ -81,10 +87,15 @@ export async function runTripAgent(
       throw error;
     }
 
-    const reply = safeReply(turn.reply);
+    // A question, or a polite no: nothing to confirm. A question about cost
+    // gets its figures added here, from TripEase's own rules.
+    if (turn.operations.length === 0) {
+      const costs = turn.costQuestion ? answerTripCostQuestion(input.trip, turn.costQuestion, today) : null;
+      const text = safeReply(turn.reply, costs ? COST_REPLY : NO_PRICE_REPLY);
+      return { reply: [text, costs].filter(Boolean).join("\n\n"), changeSet: null, attempts: attempt };
+    }
 
-    // A question, or a polite no: nothing to confirm.
-    if (turn.operations.length === 0) return { reply, changeSet: null, attempts: attempt };
+    const reply = safeReply(turn.reply, GENERIC_REPLY);
 
     const operations: EditOperation[] = [];
     const malformed: string[] = [];

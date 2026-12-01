@@ -74,7 +74,7 @@ These say what the system does, how it reacts to inputs and how it behaves in di
 | ID | Requirement | Status |
 |---|---|---|
 | FR-28 | When a trip includes flights, the system shall quote a round-trip economy fare for every traveller from the chosen starting airport, show it as an estimate, save it with the trip, and keep the fare the same when the trip is rebuilt unless the first city changes. The Include flights switch shall be on by default for a trip outside India. | Done |
-| FR-29 | The system shall give a traveller who has not decided yet an assistant (Travis) that suggests up to three places with the best months to go, and turns a chosen suggestion into a trip. It shall never state a price: cost shall be given only as lower, typical or higher for that time of year, with the reason. | Done |
+| FR-29 | The system shall give a traveller who has not decided yet an assistant (Travis) that suggests up to three places with the best months to go, and turns a chosen suggestion into a trip. Travis shall also answer general travel questions. The AI shall never write a price: a suggestion's cost shall be given only as lower, typical or higher for that time of year, with the reason. When the traveller asks what a trip would cost, in Travis or on a trip's page, the system shall show an estimate worked out by its own rules, labelled as an estimate and saying what it assumed. | Done |
 | FR-30 | The system shall let a user ask for a change to a trip in plain words (longer or shorter, add, remove or swap a city, change a place or a hotel). It shall show exactly what would change, save nothing until the user confirms, and let the user undo the change afterwards. | Done |
 | FR-31 | If the budget is below the cheapest version of the trip (DR-8), the budget tab shall say so and show that minimum, and the trip shall still be built. The last wizard step shall show a rough warning before the trip is generated, without blocking it. A short AI note that explains the shortfall in words may be added; it shall contain no numbers, and the trip shall be saved without it if the AI fails or takes more than 8 seconds. | Done |
 
@@ -214,7 +214,7 @@ Actor: Traveller
 Actors: Traveller, AI provider
 
 1. The user opens Travis and says what they want, for example a beach holiday in summer.
-2. Travis suggests up to three places. Each has the best months to go and whether that time of year is usually lower, typical or higher in cost. Travis never gives a price.
+2. Travis suggests up to three places. Each has the best months to go and whether that time of year is usually lower, typical or higher in cost. Asked a general travel question, Travis answers it. Asked what a trip would cost, the system shows its own estimate; the AI never writes a price.
 3. The user picks one and a trip is started from it.
 
 If the AI is not available, Travis says so and nothing else happens.
@@ -240,6 +240,7 @@ If the trip is changed after the proposal was made, the card says so and offers 
 - Google gives no price for most sights. Such a sight is counted as free and shown as "Free", so the activities total can be too low. This is a known limitation; we did not add a separate "price not available" label.
 - Trips saved before the budget-fit change keep their old meal prices until they are rebuilt.
 - The note on a too-low budget is written once, when the trip is generated. After an edit that changes the budget or the minimum it is hidden, not rewritten.
-- Travis's advice about seasons is the model's general knowledge of typical patterns, not checked data, and it can be wrong.
+- Travis's advice about seasons, and its answers to travel questions such as visa rules, are the model's general knowledge, not checked data, and can be wrong.
+- A cost estimate for a trip that hasn't been planned leaves out sightseeing tickets, shopping and travel between cities.
 - The rate limits are kept in each server instance's memory, so they are a best-effort protection.
 - A Firebase login token that has been revoked still works until it expires (up to an hour), because we check tokens against Google's public keys and not with the Firebase Admin SDK.

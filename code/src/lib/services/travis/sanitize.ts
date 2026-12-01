@@ -39,6 +39,8 @@ export function turnPriceClaims(turn: LlmTravisTurn): string[] {
 
 const GENERIC = {
   reply: "Here are a few places that fit what you described.",
+  costReply: "Here is a rough idea of what that would cost.",
+  noPriceReply: "I can't quote prices myself. Tell me the country, and TripEase can work out an estimate.",
   headline: "Fits what you described.",
   costReason: "Cost depends on the season, so check current fares before you book.",
   weatherNote: "Weather varies through the year, so check the forecast closer to the time.",
@@ -51,8 +53,15 @@ const GENERIC = {
  */
 export function redactPrices(turn: LlmTravisTurn): LlmTravisTurn {
   const clean = (text: string, fallback: string) => stripPriceClaims(text) || fallback;
+  // A reply that was nothing but prices leaves nothing: say what is true now.
+  const emptyReply = turn.costQuestion?.destination
+    ? GENERIC.costReply
+    : turn.suggestions.length > 0
+      ? GENERIC.reply
+      : GENERIC.noPriceReply;
   return {
-    reply: clean(turn.reply, GENERIC.reply),
+    reply: clean(turn.reply, emptyReply),
+    costQuestion: turn.costQuestion,
     followUps: turn.followUps.filter((text) => !containsPriceClaim(text)),
     suggestions: turn.suggestions.map((s) => ({
       ...s,

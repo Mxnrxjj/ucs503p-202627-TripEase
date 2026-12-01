@@ -20,7 +20,7 @@ const POINTS = [
   },
   {
     title: "Not sure where? Ask Travis.",
-    body: "An assistant for where and when to go, with whether that time of year is usually cheaper or dearer. It never quotes a price it cannot know.",
+    body: "An assistant for where and when to go, what a trip might cost and your travel questions. Cost figures are TripEase's own estimates, never live prices.",
   },
 ];
 

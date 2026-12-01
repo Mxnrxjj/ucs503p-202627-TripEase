@@ -1,5 +1,6 @@
 import { AIProviderError, type AIProvider } from "@/lib/services/ai";
 import { toDateInputValue } from "@/lib/date";
+import { answerCostQuestion } from "@/lib/services/budget-estimate";
 import { MAX_HISTORY_MESSAGES } from "@/lib/validation/travis";
 import type { LlmTravisTurn } from "@/lib/validation/travis";
 import type { TravisMessageInput, TravisReply } from "@/types/travis";
@@ -34,7 +35,7 @@ export interface TravisResult extends TravisReply {
 }
 
 const PRICE_REPAIR =
-  "You stated amounts of money. You have no live prices, so you must not state any amount, fare or rate in any currency. Describe cost only as lower, typical or higher, with the seasonal reason.";
+  "You stated amounts of money. You must not write any amount, fare or rate in any currency. If the traveller asked about cost, set costQuestion and the app will add the figures; in suggestions, describe cost only as lower, typical or higher, with the seasonal reason.";
 const unsupportedRepair = (names: string[]) =>
   `You suggested places TripEase cannot plan trips to: ${names.join(", ")}. Every suggestion's destination must be exactly one of the supported country names listed in your instructions; a city, island or region goes in \`focus\`, not in destination. Replace those with supported countries.`;
 const SHAPE_REPAIR = "Your answer was not valid JSON in the required shape. Reply with JSON only, exactly matching the schema.";
@@ -89,5 +90,9 @@ export async function chatWithTravis(
 }
 
 function finish(turn: LlmTravisTurn, today: string, attempts: number, redacted: boolean): TravisResult {
-  return { ...toReply(turn, today), attempts, redacted };
+  const shown = toReply(turn, today);
+  // Asked about cost: the figures are worked out here, after the price check,
+  // so every amount a traveller reads comes from TripEase's own rules.
+  const costs = turn.costQuestion ? answerCostQuestion(turn.costQuestion, today) : null;
+  return { ...shown, reply: [shown.reply, costs].filter(Boolean).join("\n\n"), attempts, redacted };
 }

@@ -166,7 +166,7 @@ describe("buildTripEditMessages", () => {
   });
 
   it("forbids stating prices", () => {
-    expect(TRIP_EDIT_SYSTEM_PROMPT).toMatch(/Never state a price/);
+    expect(TRIP_EDIT_SYSTEM_PROMPT).toMatch(/Never write a price/);
   });
 
   it("lets Travis answer questions about the place, not only edit the trip", () => {

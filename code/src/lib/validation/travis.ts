@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { costQuestionSchema } from "@/lib/validation/cost-question";
 import { travelStyleSchema } from "@/lib/validation/shared";
 
 /**
@@ -77,6 +78,8 @@ export const llmTravisTurnSchema = z.object({
   reply: z.string().trim().min(1).max(1500),
   suggestions: z.array(llmSuggestionSchema).max(3),
   followUps: z.array(z.string().trim().min(1).max(80)).max(3),
+  /** Set when the traveller asked what a trip would cost. The app works out the figures. */
+  costQuestion: costQuestionSchema.nullish().catch(null),
 });
 
 export type LlmTravisTurn = z.infer<typeof llmTravisTurnSchema>;

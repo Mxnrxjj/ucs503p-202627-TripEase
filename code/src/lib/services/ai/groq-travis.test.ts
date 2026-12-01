@@ -255,8 +255,8 @@ describe("Travis's brief", () => {
   const prompt = buildTravisSystemPrompt("2026-03-10");
 
   it("forbids stating prices and says why the model cannot know them", () => {
-    expect(prompt).toMatch(/NEVER state a price/);
-    expect(prompt).toMatch(/do not have live prices/i);
+    expect(prompt).toMatch(/NEVER write a price/);
+    expect(prompt).toMatch(/cannot see live flights, hotel availability or current prices/i);
   });
 
   it("forbids claiming to have searched or booked anything", () => {
